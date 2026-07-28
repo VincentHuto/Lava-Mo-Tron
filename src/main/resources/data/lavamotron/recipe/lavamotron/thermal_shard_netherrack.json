@@ -1,10 +1,12 @@
 {
 	"type": "lavamotron:lavamotron",
 	"ingredient": {
-		"tag": "forge:netherrack"
+		"tag": "c:netherracks"
 	},
-	"result": "lavamotron:thermal_shard",
-	"count": 1,
+	"result": {
+		"id": "lavamotron:thermal_shard",
+		"count": 1
+	},
 	"experience": 1.0,
 	"cookingtime": 175
 }

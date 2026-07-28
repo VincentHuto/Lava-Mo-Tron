@@ -3,5 +3,7 @@
 	"item.lavamotron.thermal_shard": "Thermal Shard",
 	"block.lavamotron.lavamotron": "Lava-Mo-Tron",
 	"container.lavamotron": "Lava-Mo-Tron",
-	"lavamotron.gui.recipebook.toggleRecipes.lavamotron": "Lava-Mo-Tron"
+	"lavamotron.gui.recipebook.toggleRecipes.lavamotron": "Lava-Mo-Tron",
+	"lavamotron.gui.mode.switch_to_liquid": "Switch to liquid mode",
+	"lavamotron.gui.mode.switch_to_solid": "Switch to solid mode"
 }

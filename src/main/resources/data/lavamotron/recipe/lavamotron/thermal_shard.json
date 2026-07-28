@@ -3,8 +3,10 @@
   "ingredient" : {
     "item" : "minecraft:obsidian"
   },
-  "result" : "lavamotron:thermal_shard",
-    "count": 4,
+  "result" : {
+    "id": "lavamotron:thermal_shard",
+    "count": 4
+  },
   "experience" : 2.0,
   "cookingtime" : 400
 }
