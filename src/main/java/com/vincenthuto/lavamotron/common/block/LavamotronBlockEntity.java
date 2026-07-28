@@ -16,7 +16,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -168,7 +167,7 @@ public final class LavamotronBlockEntity extends net.minecraft.world.level.block
         }
 
         if (changed) {
-            blockEntity.sendUpdates();
+            blockEntity.setChanged();
         }
     }
 
@@ -303,7 +302,7 @@ public final class LavamotronBlockEntity extends net.minecraft.world.level.block
     public void toggleLiquidMode() {
         liquidMode = !liquidMode;
         cookingProgress = 0;
-        sendUpdates();
+        setChanged();
     }
 
     public boolean isLit() {
@@ -422,31 +421,6 @@ public final class LavamotronBlockEntity extends net.minecraft.world.level.block
         CompoundTag used = new CompoundTag();
         recipesUsed.forEach((id, count) -> used.putInt(id.toString(), count));
         tag.put("RecipesUsed", used);
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
-        return tag;
-    }
-
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        loadAdditional(tag, registries);
-    }
-
-    @Override
-    public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    public void sendUpdates() {
-        setChanged();
-        if (level != null) {
-            BlockState state = getBlockState();
-            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
-        }
     }
 
     @Override

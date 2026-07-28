@@ -1,10 +1,12 @@
 {
-	"parent": "minecraft:block/orientable",
+	"parent": "minecraft:block/cube",
 	"textures": {
-		"top": "lavamotron:block/lavamotron_input",
-		"front": "lavamotron:block/lavamotron_front",
+		"particle": "lavamotron:block/lavamotron_side",
+		"down": "lavamotron:block/lavamotron_output",
+		"up": "lavamotron:block/lavamotron_input",
+		"north": "lavamotron:block/lavamotron_front",
 		"south": "lavamotron:block/lavamotron_back",
-		"bottom": "lavamotron:block/lavamotron_output",
-		"side": "lavamotron:block/lavamotron_side"
+		"west": "lavamotron:block/lavamotron_side",
+		"east": "lavamotron:block/lavamotron_side"
 	}
 }

@@ -122,7 +122,7 @@ public final class LavamotronBlock extends BaseEntityBlock {
         if (!level.isClientSide
                 && level.getBlockEntity(pos) instanceof LavamotronBlockEntity blockEntity
                 && FluidUtil.interactWithFluidHandler(player, hand, blockEntity.getTank())) {
-            blockEntity.sendUpdates();
+            blockEntity.setChanged();
         }
         return ItemInteractionResult.SUCCESS;
     }

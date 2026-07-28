@@ -53,4 +53,19 @@ class LavamotronResourceSchemaTest {
             }
         }
     }
+
+    @Test
+    void machineModelsMapAllSixIntendedFaceTextures() throws IOException {
+        for (String name : new String[] {"lavamotron.json", "lavamotron_on.json"}) {
+            Path modelPath = RESOURCES.resolve("assets/lavamotron/models/block").resolve(name);
+            JsonObject model = JsonParser.parseString(Files.readString(modelPath)).getAsJsonObject();
+            JsonObject textures = model.getAsJsonObject("textures");
+            assertTrue(
+                    "minecraft:block/cube".equals(model.get("parent").getAsString()),
+                    () -> modelPath + " must use the six-face cube model");
+            for (String face : new String[] {"down", "up", "north", "south", "west", "east"}) {
+                assertTrue(textures.has(face), () -> modelPath + " is missing texture face " + face);
+            }
+        }
+    }
 }
