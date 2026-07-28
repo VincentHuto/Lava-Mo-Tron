@@ -1,200 +1,212 @@
 package com.vincenthuto.lavamotron.common.menu;
 
-import java.util.Objects;
-
 import com.vincenthuto.lavamotron.Lavamotron;
-import com.vincenthuto.lavamotron.common.objects.LavamotronBlockEntity;
-
+import com.vincenthuto.lavamotron.common.block.LavamotronBlockEntity;
+import com.vincenthuto.lavamotron.common.item.ThermalShardItem;
+import com.vincenthuto.lavamotron.common.recipe.LavamotronRecipe;
+import java.util.Objects;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.Container;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.player.StackedContents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.FurnaceResultSlot;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.inventory.StackedContentsCompatible;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.AbstractCookingRecipe;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.capabilities.Capabilities;
 
-public class LavamotronMenu extends AbstractContainerMenu {
+public final class LavamotronMenu extends AbstractContainerMenu {
+    private static final int MACHINE_SLOT_COUNT = LavamotronBlockEntity.SLOT_COUNT;
+    private static final int PLAYER_INVENTORY_START = MACHINE_SLOT_COUNT;
+    private static final int PLAYER_INVENTORY_END = PLAYER_INVENTORY_START + 27;
+    private static final int HOTBAR_END = PLAYER_INVENTORY_END + 9;
 
-	public static final int INGREDIENT_SLOT = 0;
-	public static final int FUEL_SLOT = 1;
-	public static final int RESULT_SLOT = 2;
-	public static final int SLOT_COUNT = 4;
-	public static final int DATA_COUNT = 4;
+    private final LavamotronBlockEntity blockEntity;
+    private final ContainerData data;
 
-	private static LavamotronBlockEntity getBlockEntity(final Inventory playerInv, final FriendlyByteBuf data) {
-		Objects.requireNonNull(playerInv, "playerInventory cannot be null");
-		Objects.requireNonNull(data, "data cannot be null");
-		final BlockEntity tileAtPos = playerInv.player.level().getBlockEntity(data.readBlockPos());
-		if (tileAtPos instanceof LavamotronBlockEntity) {
-			return (LavamotronBlockEntity) tileAtPos;
-		}
-		throw new IllegalStateException("Tile entity is not correct! " + tileAtPos);
-	}
+    public LavamotronMenu(int containerId, Inventory inventory, FriendlyByteBuf buffer) {
+        this(containerId, inventory, getBlockEntity(inventory, buffer), new SimpleContainerData(
+                LavamotronBlockEntity.DATA_COUNT));
+    }
 
-	private final Container container;
-	protected final Level level;
-	private final RecipeType<? extends AbstractCookingRecipe> recipeType;
+    public LavamotronMenu(
+            int containerId,
+            Inventory inventory,
+            LavamotronBlockEntity blockEntity,
+            ContainerData data) {
+        super(Lavamotron.MENU.get(), containerId);
+        this.blockEntity = blockEntity;
+        this.data = data;
 
-	private final LavamotronBlockEntity te;
+        addSlot(new Slot(blockEntity, LavamotronBlockEntity.SLOT_INPUT, 56, 17));
+        addSlot(new FuelSlot(blockEntity, LavamotronBlockEntity.SLOT_FUEL, 56, 53));
+        addSlot(new OutputSlot(blockEntity, LavamotronBlockEntity.SLOT_PRODUCT, 116, 35, true));
+        addSlot(new FluidInputSlot(blockEntity, LavamotronBlockEntity.SLOT_FLUID_INPUT, 134, 63));
+        addSlot(new OutputSlot(blockEntity, LavamotronBlockEntity.SLOT_FLUID_OUTPUT, 152, 63, false));
 
-	public LavamotronMenu(final int windowId, final Inventory playerInventory, final FriendlyByteBuf data) {
-		this(windowId, playerInventory, getBlockEntity(playerInventory, data));
+        for (int row = 0; row < 3; row++) {
+            for (int column = 0; column < 9; column++) {
+                addSlot(new Slot(inventory, column + row * 9 + 9, 8 + column * 18, 84 + row * 18));
+            }
+        }
+        for (int column = 0; column < 9; column++) {
+            addSlot(new Slot(inventory, column, 8 + column * 18, 142));
+        }
+        addDataSlots(data);
+    }
 
-	}
+    private static LavamotronBlockEntity getBlockEntity(Inventory inventory, FriendlyByteBuf buffer) {
+        Objects.requireNonNull(buffer, "menu data");
+        BlockEntity blockEntity = inventory.player.level().getBlockEntity(buffer.readBlockPos());
+        if (blockEntity instanceof LavamotronBlockEntity lavamotron) {
+            return lavamotron;
+        }
+        throw new IllegalStateException("Missing Lavamotron block entity: " + blockEntity);
+    }
 
-	public LavamotronMenu(final int windowId, final Inventory playerInventory, final LavamotronBlockEntity container) {
-		super(Lavamotron.lavamotron_menu.get(), windowId);
-		this.recipeType = Lavamotron.lavamotron_recipe_type.get();
-		this.container = container;
-		this.level = playerInventory.player.level();
-		this.te = container;
-		this.addSlot(new Slot(container, 0, 56, 17));
-		this.addSlot(new LavamotronFluidInputSlot(this, container, 4, 134, 63));
-		this.addSlot(new LavamotronFluidOutputSlot(this, container, 3, 152, 63));
-		this.addSlot(new LavamotronFuelSlot(this, container, 1, 56, 53));
-		this.addSlot(new FurnaceResultSlot(playerInventory.player, container, 2, 116, 35));
-		for (int i = 0; i < 3; ++i) {
-			for (int j = 0; j < 9; ++j) {
-				this.addSlot(new Slot(playerInventory, j + i * 9 + 9, 8 + j * 18, 84 + i * 18));
-			}
-		}
-		for (int k = 0; k < 9; ++k) {
-			this.addSlot(new Slot(playerInventory, k, 8 + k * 18, 142));
-		}
-	}
+    public LavamotronBlockEntity getBlockEntity() {
+        return blockEntity;
+    }
 
-	@SuppressWarnings("unchecked")
-	protected boolean canSmelt(ItemStack p_38978_) {
-		return this.level.getRecipeManager().getRecipeFor((RecipeType<AbstractCookingRecipe>) this.recipeType,
-				new SimpleContainer(p_38978_), this.level).isPresent();
-	}
+    public boolean isLit() {
+        return data.get(0) > 0;
+    }
 
-	public void clearCraftingContent() {
-		this.getSlot(0).set(ItemStack.EMPTY);
-		this.getSlot(2).set(ItemStack.EMPTY);
-	}
+    public int getLitProgress() {
+        int duration = data.get(1);
+        return duration <= 0 ? 0 : data.get(0) * 13 / duration;
+    }
 
-	public void fillCraftSlotsStackedContents(StackedContents p_38976_) {
-		if (this.container instanceof StackedContentsCompatible) {
-			((StackedContentsCompatible) this.container).fillStackedContents(p_38976_);
-		}
-	}
+    public int getCookingProgress() {
+        int total = data.get(3);
+        return total <= 0 ? 0 : data.get(2) * 24 / total;
+    }
 
-	public int getBurnProgress() {
-		int i = this.te.cookingProgress;
-		int j = this.te.cookingTotalTime;
-		return j != 0 && i != 0 ? i * 24 / j : 0;
-	}
+    public int getTankAmount() {
+        return data.get(4);
+    }
 
-	public int getGridHeight() {
-		return 1;
-	}
+    public boolean isLiquidMode() {
+        return data.get(5) != 0;
+    }
 
-	public int getGridWidth() {
-		return 1;
-	}
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        Slot slot = slots.get(index);
+        if (slot == null || !slot.hasItem()) {
+            return ItemStack.EMPTY;
+        }
 
-	public int getLitProgress() {
-		int i = this.te.litDuration;
-		if (i == 0) {
-			i = 200;
-		}
-		return this.te.litTime * 13 / i;
-	}
+        ItemStack moving = slot.getItem();
+        ItemStack original = moving.copy();
+        if (index < MACHINE_SLOT_COUNT) {
+            if (!moveItemStackTo(moving, PLAYER_INVENTORY_START, HOTBAR_END, true)) {
+                return ItemStack.EMPTY;
+            }
+        } else if (isRecipeInput(moving)) {
+            if (!moveItemStackTo(
+                    moving,
+                    LavamotronBlockEntity.SLOT_INPUT,
+                    LavamotronBlockEntity.SLOT_INPUT + 1,
+                    false)) {
+                return ItemStack.EMPTY;
+            }
+        } else if (moving.getBurnTime(LavamotronRecipe.TYPE) > 0) {
+            if (!moveItemStackTo(
+                    moving,
+                    LavamotronBlockEntity.SLOT_FUEL,
+                    LavamotronBlockEntity.SLOT_FUEL + 1,
+                    false)) {
+                return ItemStack.EMPTY;
+            }
+        } else if (isFluidInput(moving)) {
+            if (!moveItemStackTo(
+                    moving,
+                    LavamotronBlockEntity.SLOT_FLUID_INPUT,
+                    LavamotronBlockEntity.SLOT_FLUID_INPUT + 1,
+                    false)) {
+                return ItemStack.EMPTY;
+            }
+        } else if (index < PLAYER_INVENTORY_END) {
+            if (!moveItemStackTo(moving, PLAYER_INVENTORY_END, HOTBAR_END, false)) {
+                return ItemStack.EMPTY;
+            }
+        } else if (!moveItemStackTo(moving, PLAYER_INVENTORY_START, PLAYER_INVENTORY_END, false)) {
+            return ItemStack.EMPTY;
+        }
 
-	public int getResultSlotIndex() {
-		return 2;
-	}
+        if (moving.isEmpty()) {
+            slot.setByPlayer(ItemStack.EMPTY);
+        } else {
+            slot.setChanged();
+        }
+        if (moving.getCount() == original.getCount()) {
+            return ItemStack.EMPTY;
+        }
+        slot.onTake(player, moving);
+        return original;
+    }
 
-	public int getSize() {
-		return 4;
-	}
+    private boolean isRecipeInput(ItemStack stack) {
+        return blockEntity.getLevel().getRecipeManager()
+                .getRecipeFor(LavamotronRecipe.TYPE, new SingleRecipeInput(stack), blockEntity.getLevel())
+                .isPresent();
+    }
 
-	public LavamotronBlockEntity getTe() {
-		return this.te;
-	}
+    private static boolean isFluidInput(ItemStack stack) {
+        return stack.getItem() instanceof ThermalShardItem
+                || stack.getCapability(Capabilities.FluidHandler.ITEM) != null;
+    }
 
-	protected boolean isFuel(ItemStack p_38989_) {
-		return net.minecraftforge.common.ForgeHooks.getBurnTime(p_38989_, this.recipeType) > 0;
-	}
+    @Override
+    public boolean stillValid(Player player) {
+        return blockEntity.stillValid(player);
+    }
 
-	public boolean isLit() {
-		return this.te.litTime > 0;
-	}
+    private static final class FuelSlot extends Slot {
+        private FuelSlot(LavamotronBlockEntity container, int slot, int x, int y) {
+            super(container, slot, x, y);
+        }
 
-	@Override
-	public ItemStack quickMoveStack(Player pPlayer, int pIndex) {
-		ItemStack itemstack = ItemStack.EMPTY;
-		Slot slot = this.slots.get(pIndex);
-		if (slot != null && slot.hasItem()) {
-			ItemStack itemstack1 = slot.getItem();
-			itemstack = itemstack1.copy();
-			if (pIndex == 2) {
-				if (!this.moveItemStackTo(itemstack1, 3, 39, true)) {
-					return ItemStack.EMPTY;
-				}
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return stack.getBurnTime(LavamotronRecipe.TYPE) > 0;
+        }
+    }
 
-				slot.onQuickCraft(itemstack1, itemstack);
-			} else if (pIndex != 1 && pIndex != 0) {
-				if (this.canSmelt(itemstack1)) {
-					if (!this.moveItemStackTo(itemstack1, 0, 1, false)) {
-						return ItemStack.EMPTY;
-					}
-				} else if (this.isFuel(itemstack1)) {
-					if (!this.moveItemStackTo(itemstack1, 1, 2, false)) {
-						return ItemStack.EMPTY;
-					}
-				} else if (pIndex >= 3 && pIndex < 30) {
-					if (!this.moveItemStackTo(itemstack1, 30, 39, false)) {
-						return ItemStack.EMPTY;
-					}
-				} else if (pIndex >= 30 && pIndex < 39 && !this.moveItemStackTo(itemstack1, 3, 30, false)) {
-					return ItemStack.EMPTY;
-				}
-			} else if (!this.moveItemStackTo(itemstack1, 3, 39, false)) {
-				return ItemStack.EMPTY;
-			}
+    private static final class FluidInputSlot extends Slot {
+        private FluidInputSlot(LavamotronBlockEntity container, int slot, int x, int y) {
+            super(container, slot, x, y);
+        }
 
-			if (itemstack1.isEmpty()) {
-				slot.setByPlayer(ItemStack.EMPTY);
-			} else {
-				slot.setChanged();
-			}
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return isFluidInput(stack);
+        }
+    }
 
-			if (itemstack1.getCount() == itemstack.getCount()) {
-				return ItemStack.EMPTY;
-			}
+    private final class OutputSlot extends Slot {
+        private final boolean awardsRecipes;
 
-			slot.onTake(pPlayer, itemstack1);
-		}
+        private OutputSlot(
+                LavamotronBlockEntity container, int slot, int x, int y, boolean awardsRecipes) {
+            super(container, slot, x, y);
+            this.awardsRecipes = awardsRecipes;
+        }
 
-		return itemstack;
-	}
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return false;
+        }
 
-	public boolean recipeMatches(Recipe<? super Container> p_38980_) {
-		return p_38980_.matches(this.container, this.level);
-	}
-
-	@Override
-	public void setData(int p_38855_, int p_38856_) {
-		super.setData(p_38855_, p_38856_);
-	}
-
-	public boolean shouldMoveToInventory(int p_150463_) {
-		return p_150463_ != 1;
-	}
-
-	@Override
-	public boolean stillValid(Player p_38974_) {
-		return this.container.stillValid(p_38974_);
-	}
+        @Override
+        public void onTake(Player player, ItemStack stack) {
+            if (awardsRecipes && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                blockEntity.awardUsedRecipesAndPopExperience(serverPlayer);
+            }
+            super.onTake(player, stack);
+        }
+    }
 }
